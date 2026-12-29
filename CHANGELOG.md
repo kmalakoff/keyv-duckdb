@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented here.
 
+## [0.2.3] - 2026-12-29
+
+### Fixed
+
+- `disconnect()` now rejects when the final flush fails instead of reporting success.
+
 ## [0.2.0] - 2026-11-16
 
 **Back up your database file before upgrading.** The first time 0.2.0 opens a file written by 0.1.x it converts the table to a new layout, and the conversion cannot be undone. Opening it with 0.1.x afterwards fails.

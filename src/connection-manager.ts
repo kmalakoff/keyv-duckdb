@@ -62,7 +62,8 @@ export async function getConnection(dbPath: string, encryptionKey?: string): Pro
     }
     shared = await pending;
     if (!shared.closing) break;
-    await shared.closing; // the last store is still closing this file: wait, then open it afresh
+    // The last store is still closing this file: wait, then open it afresh. That store reports a failed flush.
+    await shared.closing.catch(() => {});
   }
   if (shared.encrypted !== !!encryptionKey) throw new Error(`${dbPath} is already open ${shared.encrypted ? 'with' : 'without'} an encryption key`);
   if (shared.encryptionKey !== (encryptionKey || undefined)) throw new Error(`${dbPath} is already open with a different encryption key`);
@@ -129,12 +130,11 @@ export async function releaseConnection(connection: DuckDBConnection): Promise<v
           } else {
             await connection.run('CHECKPOINT');
           }
-        } catch {
-          // Ignore cleanup errors
+        } finally {
+          connection.closeSync();
+          shared.instance.closeSync();
+          instances.delete(info.sharedKey);
         }
-        connection.closeSync();
-        shared.instance.closeSync();
-        instances.delete(info.sharedKey);
       })();
       await shared.closing;
       return;

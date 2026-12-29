@@ -1,12 +1,22 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import url from 'node:url';
+import type { DuckDBConnection } from '@duckdb/node-api';
 import assert from 'assert';
 import { safeRmSync } from 'fs-remove-compat';
-import { closeAllConnections, KeyvDuckDB } from 'keyv-duckdb';
+import { closeAllConnections, getConnectionCount, KeyvDuckDB } from 'keyv-duckdb';
 
 const __dirname = path.dirname(typeof __filename !== 'undefined' ? __filename : url.fileURLToPath(import.meta.url));
 const packageRoot = path.join(__dirname, '..', '..');
+
+const openFile = `
+import { DuckDBInstance } from '@duckdb/node-api';
+const [file, key] = process.argv.slice(1);
+const instance = await DuckDBInstance.create(key ? ':memory:' : file);
+if (key) await (await instance.connect()).run("ATTACH '" + file.replace(/'/g, "''") + "' AS store (ENCRYPTION_KEY '" + key + "')");
+instance.closeSync();
+`;
 
 describe('connection manager', () => {
   let tmpDir: string;
@@ -69,6 +79,25 @@ describe('connection manager', () => {
         await two.set('b', '2');
         await one.dispose();
         assert.strictEqual(await two.get('b'), '2');
+      });
+
+      it('rejects disconnect() when the final checkpoint fails and still closes the file', async () => {
+        const file = path.join(tmpDir, 'checkpoint.duckdb');
+        const store = new KeyvDuckDB(file, options);
+        await store.set('a', '1');
+        // DuckDB refuses to checkpoint a connection whose open transaction has changes
+        const { connection } = store as unknown as { connection: DuckDBConnection };
+        await connection.run('BEGIN');
+        await store.set('b', '2');
+        const rejected = assert.rejects(store.disconnect(), /Cannot CHECKPOINT/);
+        const waiting = new KeyvDuckDB(file, options); // opened while the failing close is in flight
+        assert.strictEqual(await waiting.get('a'), '1');
+        await rejected;
+        await waiting.disconnect();
+        assert.strictEqual(getConnectionCount(), 0);
+        // Another process can lock the file only if this one holds no open instance
+        const child = spawnSync(process.execPath, ['--input-type=module', '-e', openFile, file, options.encryptionKey ?? ''], { cwd: packageRoot, encoding: 'utf8' });
+        assert.strictEqual(child.status, 0, child.stderr);
       });
     });
   }
