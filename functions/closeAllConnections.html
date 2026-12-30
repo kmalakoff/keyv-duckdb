@@ -21,11 +21,12 @@ Provides a native Keyv store implementation with SQL-optimized operations.</p>
 <div class="tsd-signature tsd-anchor-link" id="closeallconnections"><span class="tsd-kind-call-signature">closeAllConnections</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><a href="#closeallconnections" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Force close all connections (for testing/cleanup)
-WARNING: This will break any active stores using these connections</p>
+WARNING: This will break any active stores using these connections
+Rejects with the first failed final flush, after every connection has been closed</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/kmalakoff/keyv-duckdb/blob/fe651838adb95f3e4d24681edb7972f5589de137/src/connection-manager.ts#L156">connection-manager.ts:156</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/kmalakoff/keyv-duckdb/blob/803a5d8f073e2165bcaf1ecbc3c8f0ec4216c90e/src/connection-manager.ts#L157">connection-manager.ts:157</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
