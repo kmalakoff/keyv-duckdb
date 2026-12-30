@@ -152,28 +152,12 @@ export function getConnectionCount(): number {
 /**
  * Force close all connections (for testing/cleanup)
  * WARNING: This will break any active stores using these connections
+ * Rejects with the first failed final flush, after every connection has been closed
  */
 export async function closeAllConnections(): Promise<void> {
-  const closePromises: Promise<void>[] = [];
-  for (const info of connections) {
-    closePromises.push(
-      (async () => {
-        try {
-          if (info.encrypted) {
-            await info.connection.run('CHECKPOINT store');
-            await info.connection.run('DETACH store');
-          } else {
-            await info.connection.run('CHECKPOINT');
-          }
-        } catch {
-          // Ignore cleanup errors
-        }
-        info.connection.closeSync();
-        info.shared.instance.closeSync();
-      })()
-    );
+  // Released like a disposed store, so each file is checkpointed once, by its last connection
+  const results = await Promise.allSettled(Array.from(connections, (info) => releaseConnection(info.connection)));
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
   }
-  connections.clear();
-  instances.clear();
-  await Promise.all(closePromises);
 }

@@ -99,6 +99,22 @@ describe('connection manager', () => {
         const child = spawnSync(process.execPath, ['--input-type=module', '-e', openFile, file, options.encryptionKey ?? ''], { cwd: packageRoot, encoding: 'utf8' });
         assert.strictEqual(child.status, 0, child.stderr);
       });
+
+      it('rejects closeAllConnections() when a final checkpoint fails and still closes every file', async () => {
+        const file = path.join(tmpDir, 'close-all.duckdb');
+        const one = new KeyvDuckDB(file, { ...options, namespace: 'one' });
+        const two = new KeyvDuckDB(file, { ...options, namespace: 'two' });
+        await one.set('a', '1');
+        await two.set('a', '1');
+        // DuckDB refuses to checkpoint a connection whose open transaction has changes
+        const { connection } = two as unknown as { connection: DuckDBConnection };
+        await connection.run('BEGIN');
+        await two.set('b', '2');
+        await assert.rejects(closeAllConnections(), /Cannot CHECKPOINT/);
+        assert.strictEqual(getConnectionCount(), 0);
+        const child = spawnSync(process.execPath, ['--input-type=module', '-e', openFile, file, options.encryptionKey ?? ''], { cwd: packageRoot, encoding: 'utf8' });
+        assert.strictEqual(child.status, 0, child.stderr);
+      });
     });
   }
 

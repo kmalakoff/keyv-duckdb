@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented here.
 
+## [0.2.4] - 2026-12-29
+
+### Fixed
+
+- `closeAllConnections()` now rejects when a final flush fails instead of reporting success.
+
 ## [0.2.3] - 2026-12-29
 
 ### Fixed
